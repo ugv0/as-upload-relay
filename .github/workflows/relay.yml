@@ -1,0 +1,134 @@
+name: AS Upload Relay (5h Auto-Restart)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - relay.mjs
+      - .github/workflows/relay.yml
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: as-upload-relay-service
+  cancel-in-progress: false
+
+jobs:
+  relay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 315
+    env:
+      UGV0_GH_PAT: ${{ secrets.UGV0_GH_PAT }}
+      UPLOAD_RELAY_SECRET: ${{ secrets.UPLOAD_RELAY_SECRET }}
+      STORAGE_OWNER: ${{ secrets.STORAGE_OWNER }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install cloudflared
+        run: |
+          curl -fsSL https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /usr/local/bin/cloudflared
+          chmod +x /usr/local/bin/cloudflared
+
+      - name: Run Upload Relay with Tunnel & 5h Auto-Restart
+        run: |
+          node relay.mjs > /tmp/relay.log 2>&1 &
+          RELAY_PID=$!
+          sleep 2
+
+          cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8787 > /tmp/cf.log 2>&1 &
+          CF_PID=$!
+
+          TUNNEL_URL=""
+          for i in $(seq 1 45); do
+            TUNNEL_URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/cf.log | head -n 1 || true)
+            if [ -n "$TUNNEL_URL" ]; then
+              if curl -fsS "$TUNNEL_URL/health" >/dev/null 2>&1; then
+                break
+              fi
+            fi
+            sleep 2
+          done
+
+          if [ -z "$TUNNEL_URL" ]; then
+            echo "Failed to establish tunnel"
+            cat /tmp/cf.log
+            exit 1
+          fi
+
+          echo "LIVE TUNNEL: $TUNNEL_URL"
+
+          publish_status() {
+            ONLINE="$1"
+            node -e '
+              const { UGV0_GH_PAT, STORAGE_OWNER } = process.env;
+              const repo = process.env.GITHUB_REPOSITORY;
+              const tunnelUrl = process.argv[1];
+              const online = process.argv[2] === "true";
+              (async () => {
+                const url = `https://api.github.com/repos/${repo}/contents/status.json`;
+                const hdrs = {
+                  Authorization: `Bearer ${UGV0_GH_PAT}`,
+                  Accept: "application/vnd.github+json",
+                  "User-Agent": "as-upload-relay-wf",
+                  "Content-Type": "application/json",
+                };
+                let sha;
+                const get = await fetch(url, { headers: hdrs });
+                if (get.ok) {
+                  const gj = await get.json();
+                  sha = gj.sha;
+                }
+                const payload = {
+                  online,
+                  tunnel_url: online ? tunnelUrl : "",
+                  updated_at: new Date().toISOString(),
+                  cycle_minutes: 290,
+                };
+                const body = {
+                  message: online ? "heartbeat upload relay" : "relay cycling",
+                  content: Buffer.from(JSON.stringify(payload, null, 2)).toString("base64"),
+                };
+                if (sha) body.sha = sha;
+                const put = await fetch(url, { method: "PUT", headers: hdrs, body: JSON.stringify(body) });
+                console.log("status.json HTTP", put.status);
+              })();
+            ' "$TUNNEL_URL" "$ONLINE"
+          }
+
+          publish_status "true"
+
+          # Run for 290 minutes (4h50m), checking health every 30s and refreshing heartbeat every 15 min
+          END_TIME=$(($(date +%s) + 290 * 60))
+          TICK=0
+          while [ $(date +%s) -lt $END_TIME ]; do
+            if ! kill -0 $RELAY_PID 2>/dev/null || ! kill -0 $CF_PID 2>/dev/null; then
+              echo "Process died unexpectedly"
+              cat /tmp/relay.log
+              break
+            fi
+            sleep 30
+            TICK=$((TICK + 1))
+            if [ $((TICK % 30)) -eq 0 ]; then
+              publish_status "true" || true
+            fi
+          done
+
+          # Mark draining and auto-dispatch next 5h run
+          publish_status "false" || true
+          kill $CF_PID $RELAY_PID 2>/dev/null || true
+
+      - name: Re-dispatch next 5h cycle
+        if: always()
+        run: |
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${UGV0_GH_PAT}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/relay.yml/dispatches" \
+            -d '{"ref":"main"}' || true

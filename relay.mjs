@@ -17,7 +17,9 @@ const DRIVE_QUOTA_BYTES = 100 * 1024 * 1024 * 1024;
 const SINGLE_ASSET_LIMIT = 2040109465; // ~1.90 GiB (safely under 2 GiB cap)
 const MAX_CHUNK_BYTES = 64 * 1024 * 1024; // safely under 100 MB proxy cap
 const TMP_DIR = path.join(os.tmpdir(), "as-upload-relay");
-const UA = "AS-Upload-Relay/1.0";
+const UA = "AS-Upload-Relay/1.1";
+const UPLOAD_AGENT = new https.Agent({ keepAlive: true, maxSockets: 16, maxFreeSockets: 8, keepAliveMsecs: 30000 });
+const WRITE_BATCH_BYTES = 1024 * 1024; // Batch incoming packets into 1 MB pwrite calls (eliminates per-packet stalls)
 
 if (!OWNER || !GH_TOKEN || !RELAY_SECRET) {
   console.error("Missing required environment secrets (STORAGE_OWNER, UGV0_GH_PAT, UPLOAD_RELAY_SECRET).");
@@ -311,6 +313,7 @@ function streamSliceToRelease({ repo, releaseId, assetName, filePath, start, end
         port: 443,
         path: urlPath,
         method: "POST",
+        agent: UPLOAD_AGENT,
         headers: {
           Authorization: `Bearer ${GH_TOKEN}`,
           Accept: "application/vnd.github.v3+json",
@@ -335,7 +338,7 @@ function streamSliceToRelease({ repo, releaseId, assetName, filePath, start, end
     req.on("timeout", () => req.destroy(new Error("Upstream upload timed out")));
     req.on("error", reject);
 
-    const rs = fs.createReadStream(filePath, { start, end, highWaterMark: 1024 * 1024 });
+    const rs = fs.createReadStream(filePath, { start, end, highWaterMark: 4 * 1024 * 1024 });
     rs.on("data", (chunk) => {
       if (onProgress) onProgress(chunk.length);
     });
@@ -793,8 +796,14 @@ const server = http.createServer(async (req, res) => {
       const sessionId = crypto.randomBytes(12).toString("base64url");
       const filePath = path.join(TMP_DIR, `${sessionId}.part`);
       const fd = await fsp.open(filePath, "w+");
+      try { await fd.truncate(totalSize); } catch {} // Sparse pre-allocation avoids extent locking under parallel pwrite
 
-      const chunkSize = totalSize > 100 * 1024 * 1024 ? 8 * 1024 * 1024 : 4 * 1024 * 1024;
+      const chunkSize = totalSize > 120 * 1024 * 1024
+        ? 12 * 1024 * 1024
+        : totalSize > 25 * 1024 * 1024
+        ? 8 * 1024 * 1024
+        : 4 * 1024 * 1024;
+      const concurrency = totalSize > 25 * 1024 * 1024 ? 6 : 4;
       const session = {
         id: sessionId,
         target: ticket.target,
@@ -822,6 +831,7 @@ const server = http.createServer(async (req, res) => {
         ok: true,
         sessionId,
         chunkSize,
+        concurrency,
         receivedBytes: 0,
         totalSize,
       });
@@ -848,8 +858,33 @@ const server = http.createServer(async (req, res) => {
       try {
         await new Promise((resolve, reject) => {
           let writePos = offset;
-          let chain = Promise.resolve();
+          let pending = [];
+          let pendingBytes = 0;
+          let inFlightWrites = 0;
+          let flushChain = Promise.resolve();
           let aborted = false;
+
+          const enqueueFlush = (force = false) => {
+            if (!pendingBytes || (!force && pendingBytes < WRITE_BATCH_BYTES)) return;
+            const batchBuf = pending.length === 1 ? pending[0] : Buffer.concat(pending, pendingBytes);
+            const pos = writePos;
+            writePos += batchBuf.length;
+            pending = [];
+            pendingBytes = 0;
+            inFlightWrites++;
+            if (inFlightWrites >= 3) req.pause();
+            flushChain = flushChain
+              .then(() => session.fd.write(batchBuf, 0, batchBuf.length, pos))
+              .then(() => {
+                inFlightWrites = Math.max(0, inFlightWrites - 1);
+                if (!aborted && inFlightWrites < 2) req.resume();
+              })
+              .catch((err) => {
+                aborted = true;
+                req.destroy();
+                reject(err);
+              });
+          };
 
           req.on("data", (buf) => {
             if (aborted) return;
@@ -859,21 +894,15 @@ const server = http.createServer(async (req, res) => {
               req.destroy();
               return reject(Object.assign(new Error("Chunk exceeds bounds."), { status: 413 }));
             }
-            const pos = writePos;
-            writePos += buf.length;
-            req.pause();
-            chain = chain
-              .then(() => session.fd.write(buf, 0, buf.length, pos))
-              .then(() => {
-                if (!aborted) req.resume();
-              })
-              .catch((err) => {
-                aborted = true;
-                req.destroy();
-                reject(err);
-              });
+            pending.push(buf);
+            pendingBytes += buf.length;
+            enqueueFlush(false);
           });
-          req.on("end", () => chain.then(resolve, reject));
+          req.on("end", () => {
+            if (aborted) return;
+            enqueueFlush(true);
+            flushChain.then(resolve, reject);
+          });
           req.on("error", (err) => {
             aborted = true;
             reject(err);

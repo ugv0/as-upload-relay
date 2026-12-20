@@ -1,6 +1,6 @@
 {
-  "online": true,
-  "tunnel_url": "https://tech-heading-identify-bigger.trycloudflare.com",
-  "updated_at": "2026-12-20T23:47:00.993Z",
+  "online": false,
+  "tunnel_url": "",
+  "updated_at": "2026-12-20T23:52:02.291Z",
   "cycle_minutes": 290
 }

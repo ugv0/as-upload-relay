@@ -1,6 +1,6 @@
 {
-  "online": false,
-  "tunnel_url": "",
-  "updated_at": "2026-12-22T00:08:50.007Z",
+  "online": true,
+  "tunnel_url": "https://towns-integrated-asked-convicted.trycloudflare.com",
+  "updated_at": "2026-12-22T00:09:17.434Z",
   "cycle_minutes": 290
 }

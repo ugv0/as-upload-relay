@@ -1,6 +1,6 @@
 {
-  "online": false,
-  "tunnel_url": "",
-  "updated_at": "2026-12-22T04:59:45.786Z",
+  "online": true,
+  "tunnel_url": "https://airplane-reviewer-michael-jerusalem.trycloudflare.com",
+  "updated_at": "2026-12-22T05:00:16.290Z",
   "cycle_minutes": 290
 }

@@ -1,6 +1,6 @@
 {
-  "online": true,
-  "tunnel_url": "https://apparatus-lisa-camps-response.trycloudflare.com",
-  "updated_at": "2026-12-23T10:05:11.976Z",
+  "online": false,
+  "tunnel_url": "",
+  "updated_at": "2026-12-23T10:09:43.404Z",
   "cycle_minutes": 290
 }

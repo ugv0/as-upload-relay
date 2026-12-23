@@ -1,6 +1,6 @@
 {
-  "online": false,
-  "tunnel_url": "",
-  "updated_at": "2026-12-23T10:09:43.404Z",
+  "online": true,
+  "tunnel_url": "https://held-craig-ware-dns.trycloudflare.com",
+  "updated_at": "2026-12-23T10:10:15.228Z",
   "cycle_minutes": 290
 }

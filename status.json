@@ -1,6 +1,6 @@
 {
-  "online": false,
-  "tunnel_url": "",
-  "updated_at": "2026-12-23T15:00:45.090Z",
+  "online": true,
+  "tunnel_url": "https://variables-fcc-steady-hart.trycloudflare.com",
+  "updated_at": "2026-12-23T15:02:37.341Z",
   "cycle_minutes": 290
 }

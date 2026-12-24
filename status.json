@@ -1,6 +1,6 @@
 {
-  "online": false,
-  "tunnel_url": "",
-  "updated_at": "2026-12-24T20:09:19.494Z",
+  "online": true,
+  "tunnel_url": "https://sudden-organisation-vinyl-fast.trycloudflare.com",
+  "updated_at": "2026-12-24T20:09:49.914Z",
   "cycle_minutes": 290
 }

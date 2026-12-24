@@ -1,6 +1,6 @@
 {
-  "online": false,
-  "tunnel_url": "",
-  "updated_at": "2026-12-24T10:27:36.667Z",
+  "online": true,
+  "tunnel_url": "https://fiber-stats-size-diagnosis.trycloudflare.com",
+  "updated_at": "2026-12-24T10:28:08.453Z",
   "cycle_minutes": 290
 }

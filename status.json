@@ -1,6 +1,6 @@
 {
-  "online": true,
-  "tunnel_url": "https://backup-weighted-its-jumping.trycloudflare.com",
-  "updated_at": "2026-12-24T20:04:18.293Z",
+  "online": false,
+  "tunnel_url": "",
+  "updated_at": "2026-12-24T20:09:19.494Z",
   "cycle_minutes": 290
 }

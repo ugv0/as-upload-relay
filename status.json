@@ -1,6 +1,6 @@
 {
-  "online": false,
-  "tunnel_url": "",
-  "updated_at": "2026-12-26T10:58:13.991Z",
+  "online": true,
+  "tunnel_url": "https://cargo-associate-factory-retrieved.trycloudflare.com",
+  "updated_at": "2026-12-26T10:59:07.903Z",
   "cycle_minutes": 290
 }

@@ -1,6 +1,6 @@
 {
-  "online": true,
-  "tunnel_url": "https://include-clara-territories-photographic.trycloudflare.com",
-  "updated_at": "2026-12-27T01:26:30.033Z",
+  "online": false,
+  "tunnel_url": "",
+  "updated_at": "2026-12-27T01:31:01.395Z",
   "cycle_minutes": 290
 }

@@ -1,6 +1,6 @@
 {
-  "online": false,
-  "tunnel_url": "",
-  "updated_at": "2026-12-27T01:31:01.395Z",
+  "online": true,
+  "tunnel_url": "https://mesh-assist-onto-deck.trycloudflare.com",
+  "updated_at": "2026-12-27T01:31:36.768Z",
   "cycle_minutes": 290
 }

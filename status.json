@@ -1,6 +1,6 @@
 {
-  "online": false,
-  "tunnel_url": "",
-  "updated_at": "2026-12-27T06:22:05.400Z",
+  "online": true,
+  "tunnel_url": "https://bbs-alias-laundry-solomon.trycloudflare.com",
+  "updated_at": "2026-12-27T06:22:51.654Z",
   "cycle_minutes": 290
 }

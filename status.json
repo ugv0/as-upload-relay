@@ -1,6 +1,6 @@
 {
-  "online": false,
-  "tunnel_url": "",
-  "updated_at": "2026-12-28T11:30:06.034Z",
+  "online": true,
+  "tunnel_url": "https://requesting-accepting-divisions-ciao.trycloudflare.com",
+  "updated_at": "2026-12-28T11:30:58.518Z",
   "cycle_minutes": 290
 }

@@ -1,6 +1,6 @@
 {
-  "online": false,
-  "tunnel_url": "",
-  "updated_at": "2026-12-30T21:52:43.196Z",
+  "online": true,
+  "tunnel_url": "https://invalid-referring-separation-witness.trycloudflare.com",
+  "updated_at": "2026-12-30T21:54:38.547Z",
   "cycle_minutes": 290
 }

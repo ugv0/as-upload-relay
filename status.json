@@ -1,6 +1,6 @@
 {
-  "online": false,
-  "tunnel_url": "",
-  "updated_at": "2026-12-30T07:16:55.042Z",
+  "online": true,
+  "tunnel_url": "https://upon-sheffield-final-musicians.trycloudflare.com",
+  "updated_at": "2026-12-30T07:18:48.797Z",
   "cycle_minutes": 290
 }

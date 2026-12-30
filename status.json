@@ -1,6 +1,6 @@
 {
-  "online": false,
-  "tunnel_url": "",
-  "updated_at": "2026-12-30T12:08:52.041Z",
+  "online": true,
+  "tunnel_url": "https://among-fortune-hosting-warned.trycloudflare.com",
+  "updated_at": "2026-12-30T12:10:44.655Z",
   "cycle_minutes": 290
 }

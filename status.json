@@ -1,6 +1,6 @@
 {
-  "online": false,
-  "tunnel_url": "",
-  "updated_at": "2027-01-01T12:42:33.769Z",
+  "online": true,
+  "tunnel_url": "https://businesses-sierra-lindsay-scores.trycloudflare.com",
+  "updated_at": "2027-01-01T12:43:05.804Z",
   "cycle_minutes": 290
 }

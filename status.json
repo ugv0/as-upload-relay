@@ -1,6 +1,6 @@
 {
-  "online": true,
-  "tunnel_url": "https://amplifier-used-rolls-variance.trycloudflare.com",
-  "updated_at": "2027-01-02T08:00:27.486Z",
+  "online": false,
+  "tunnel_url": "",
+  "updated_at": "2027-01-02T08:05:28.584Z",
   "cycle_minutes": 290
 }
